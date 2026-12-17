@@ -15,23 +15,21 @@ from aiohttp import web
 def register_routes(routes):
     from .studio5090_utils import (
         Studio5090RenderProjectManager as PM,
-        Studio5090HDRRenderQueue as HDR,
         _subject_path, _create_path, _edits_path,
-        _audio_path, _movies_path, _characters_path, _grab_path, _exr_path,
-        _videos_path, _videos_hdr_path,
+        _audio_path, _movies_path, _characters_path, _grab_path,
+        _videos_path,
         _workflows_path, _product_templates_dir, _list_product_templates,
-        _list_multiangle_images, _list_projects, _list_project_videos,
-        _queue_state_load, _queue_state_save,
-        _load_hdr_template, _mutate_hdr_workflow_for_job,
-        _ui_workflow_to_api, _cleanup_vhs_audio_twin,
+        _list_multiangle_images, _list_projects,
         _list_accents, _get_accent_body,  # v1.7.0
         QWEN_ANGLES,
         folder_paths
     )
 
     # One-time retrofit: ensure existing projects have AUDIO/, MOVIES/,
-    # CHARACTERS/ (v1.4 / v1.4.2), EXR/ (v1.5.0), VIDEOS/HDR/ (v1.5.2),
-    # and workflows/ (v1.6.0) subfolders. Silent best-effort.
+    # CHARACTERS/ (v1.4 / v1.4.2) and workflows/ (v1.6.0) subfolders.
+    # Silent best-effort.  v2.0.0: EXR/ and VIDEOS/HDR/ are no longer
+    # created, since only the removed HDR Render Queue used them.  Folders
+    # a project already has are left alone.
     #
     # v1.6.1: the v1.6.0 retrofit also auto-copied product workflow templates
     # into existing projects' empty workflows/ folders. That turned out to
@@ -44,7 +42,7 @@ def register_routes(routes):
     try:
         for proj in _list_projects():
             for fn in (_audio_path, _movies_path, _characters_path,
-                       _exr_path, _videos_hdr_path, _workflows_path):
+                       _workflows_path):
                 try:
                     os.makedirs(fn(proj), exist_ok=True)
                 except Exception:
@@ -729,10 +727,6 @@ def register_routes(routes):
             data = f.read()
         return web.Response(body=data, content_type=ct)
 
-    # -----------------------------------------------------------------------
-    # HDR Render Queue routes (v1.5.0)
-    # -----------------------------------------------------------------------
-
     # ---------------------------------------------------------------------
     # v1.7.19: RETRIEVE SETTINGS
     # ---------------------------------------------------------------------
@@ -826,366 +820,5 @@ def register_routes(routes):
             wf, reason = await loop.run_in_executor(None, read_workflow, full)
             body = {"success": wf is not None, "workflow": wf, "text": reason or ""}
         return web.Response(text=json.dumps(body), content_type="application/json")
-
-    @routes.get("/studio5090/hdr_queue/videos")
-    async def hdr_queue_videos(request):
-        """List source videos available in a project's VIDEOS/ folder."""
-        project = request.rel_url.query.get("project", "")
-        return web.Response(
-            text=json.dumps({"videos": _list_project_videos(project)}),
-            content_type="application/json")
-
-    @routes.get("/studio5090/hdr_queue/state")
-    async def hdr_queue_state(request):
-        """Get full queue state (pending, running, completed)."""
-        return web.Response(
-            text=json.dumps(_queue_state_load()),
-            content_type="application/json")
-
-    @routes.post("/studio5090/hdr_queue/add")
-    async def hdr_queue_add(request):
-        """
-        Add one or more jobs to the pending queue.
-        Body: {jobs: [{project, source_video, scene_name, save_exr, save_prores}, ...]}
-
-        scene_name defaults to the source video filename stem if blank.
-        """
-        data = await request.json()
-        jobs = data.get("jobs", []) or []
-        if not jobs:
-            return web.Response(
-                text=json.dumps({"success": False, "error": "No jobs provided"}),
-                content_type="application/json")
-
-        state = _queue_state_load()
-        import uuid, time
-        added = 0
-        for j in jobs:
-            project = (j.get("project") or "").strip()
-            src     = (j.get("source_video") or "").strip()
-            if not project or not src:
-                continue
-            scene = (j.get("scene_name") or "").strip()
-            if not scene:
-                scene = os.path.splitext(src)[0]  # default to source stem
-            job = {
-                "id":           str(uuid.uuid4())[:8],
-                "project":      project,
-                "source_video": src,
-                "scene_name":   scene,
-                "save_exr":     bool(j.get("save_exr", False)),
-                "save_prores":  bool(j.get("save_prores", True)),
-                "queued_at":    time.time(),
-            }
-            state["pending"].append(job)
-            added += 1
-        _queue_state_save(state)
-        return web.Response(
-            text=json.dumps({"success": True, "added": added,
-                             "pending_total": len(state["pending"])}),
-            content_type="application/json")
-
-    @routes.post("/studio5090/hdr_queue/remove")
-    async def hdr_queue_remove(request):
-        """Remove a job from the pending queue by id."""
-        data = await request.json()
-        job_id = data.get("id", "")
-        state = _queue_state_load()
-        before = len(state["pending"])
-        state["pending"] = [j for j in state["pending"] if j.get("id") != job_id]
-        _queue_state_save(state)
-        return web.Response(
-            text=json.dumps({"success": True,
-                             "removed": before - len(state["pending"])}),
-            content_type="application/json")
-
-    @routes.post("/studio5090/hdr_queue/clear_completed")
-    async def hdr_queue_clear_completed(request):
-        """Clear the completed-jobs list."""
-        state = _queue_state_load()
-        n = len(state["completed"])
-        state["completed"] = []
-        _queue_state_save(state)
-        return web.Response(
-            text=json.dumps({"success": True, "cleared": n}),
-            content_type="application/json")
-
-    @routes.post("/studio5090/hdr_queue/clear_all")
-    async def hdr_queue_clear_all(request):
-        """
-        v1.5.2: Nuke pending + completed lists. Does NOT touch `running` —
-        if a job is currently executing, the user should cancel it
-        explicitly through recover_running instead. Mixing the two
-        operations would risk losing state on a live job.
-        """
-        state = _queue_state_load()
-        pending_n   = len(state["pending"])
-        completed_n = len(state["completed"])
-        state["pending"]   = []
-        state["completed"] = []
-        _queue_state_save(state)
-        return web.Response(
-            text=json.dumps({"success": True,
-                             "pending_cleared": pending_n,
-                             "completed_cleared": completed_n,
-                             "running_preserved": state.get("running") is not None}),
-            content_type="application/json")
-
-    @routes.post("/studio5090/hdr_queue/run_next")
-    async def hdr_queue_run_next(request):
-        """
-        Pull the head of the pending queue, mark it running, submit it to
-        ComfyUI's /prompt endpoint. Returns the prompt_id so the widget can
-        track progress via the existing /history endpoint.
-
-        Caller (the canvas widget) drives this in a loop: call run_next when
-        the previous job's prompt_id finishes, until pending is empty.
-        Keeping orchestration in the widget means the server stays simple
-        and a ComfyUI restart mid-queue cleanly resumes (running gets pushed
-        back to pending if needed).
-        """
-        import aiohttp as aiohttp_lib
-
-        state = _queue_state_load()
-        if state["running"] is not None:
-            # Someone else is already running a job — refuse rather than double-submit
-            return web.Response(
-                text=json.dumps({"success": False,
-                                 "error": "A job is already running",
-                                 "running": state["running"]}),
-                content_type="application/json")
-        if not state["pending"]:
-            return web.Response(
-                text=json.dumps({"success": False, "error": "Queue empty"}),
-                content_type="application/json")
-
-        job = state["pending"].pop(0)
-
-        # Verify source video still exists
-        src_path = os.path.join(_videos_path(job["project"]), job["source_video"])
-        if not os.path.isfile(src_path):
-            state["completed"].append({**job, "status": "failed",
-                                       "error": f"Source not found: {src_path}"})
-            _queue_state_save(state)
-            return web.Response(
-                text=json.dumps({"success": False,
-                                 "error": f"Source video missing: {job['source_video']}"}),
-                content_type="application/json")
-
-        # v1.5.1: ComfyUI's core LoadVideo validates `file` against the input
-        # directory only — it cannot reference files in output/ directly.
-        # Mirror the queue_qwen_batch pattern: copy the source into input/
-        # so LoadVideo's validation passes. Record the copy path on the job
-        # so job_complete can delete it after the render finishes.
-        import shutil
-        try:
-            input_dir = folder_paths.get_input_directory()
-            os.makedirs(input_dir, exist_ok=True)
-            input_copy_path = os.path.join(input_dir, job["source_video"])
-            # Only copy if the destination doesn't already match (idempotent
-            # — re-running the same job after a crash skips the copy).
-            need_copy = True
-            if os.path.isfile(input_copy_path):
-                try:
-                    if os.path.getsize(input_copy_path) == os.path.getsize(src_path):
-                        need_copy = False
-                except Exception:
-                    pass
-            if need_copy:
-                shutil.copy2(src_path, input_copy_path)
-                print(f"[Studio5090] HDR: staged source to input/ "
-                      f"({os.path.basename(src_path)})")
-            job["_input_copy"] = input_copy_path  # so job_complete can clean it up
-        except Exception as e:
-            state["completed"].append({**job, "status": "failed",
-                                       "error": f"Input staging failed: {e}"})
-            _queue_state_save(state)
-            return web.Response(
-                text=json.dumps({"success": False,
-                                 "error": f"Input staging failed: {e}"}),
-                content_type="application/json")
-
-        # v1.5.2: ensure VIDEOS/HDR/ target folder exists. The startup
-        # retrofit handles existing projects, but a project created during
-        # the same ComfyUI session won't have it yet — VHS will fail to
-        # write into a non-existent directory.
-        try:
-            os.makedirs(_videos_hdr_path(job["project"]), exist_ok=True)
-        except Exception:
-            pass
-
-        # Ensure EXR target folder exists if EXR is on
-        if job.get("save_exr"):
-            try:
-                os.makedirs(os.path.join(_exr_path(job["project"]),
-                                         job["scene_name"]), exist_ok=True)
-            except Exception:
-                pass
-
-        # Build the API workflow from a fresh template copy
-        try:
-            template = _load_hdr_template()
-            _mutate_hdr_workflow_for_job(template, job)
-            api_wf = _ui_workflow_to_api(template)
-        except FileNotFoundError:
-            state["completed"].append({**job, "status": "failed",
-                                       "error": "HDR template missing from toolkit"})
-            _queue_state_save(state)
-            return web.Response(
-                text=json.dumps({"success": False,
-                                 "error": "HDR template not found in toolkit"}),
-                content_type="application/json")
-        except Exception as e:
-            state["completed"].append({**job, "status": "failed",
-                                       "error": f"Workflow build failed: {e}"})
-            _queue_state_save(state)
-            return web.Response(
-                text=json.dumps({"success": False,
-                                 "error": f"Workflow build failed: {e}"}),
-                content_type="application/json")
-
-        # Mark running BEFORE submission so a crash mid-submit is recoverable
-        state["running"] = job
-        _queue_state_save(state)
-
-        # Submit to ComfyUI's /prompt endpoint
-        try:
-            async with aiohttp_lib.ClientSession() as session:
-                async with session.post("http://127.0.0.1:8188/prompt",
-                                        json={"prompt": api_wf}) as resp:
-                    result = await resp.json()
-        except Exception as e:
-            # Roll back: put the job back in pending so user can retry
-            state["pending"].insert(0, job)
-            state["running"] = None
-            _queue_state_save(state)
-            return web.Response(
-                text=json.dumps({"success": False,
-                                 "error": f"Submit failed: {e}"}),
-                content_type="application/json")
-
-        prompt_id = result.get("prompt_id")
-        # Store prompt_id on the running job so widget can poll /history
-        state = _queue_state_load()  # reload in case state changed
-        if state["running"] and state["running"].get("id") == job["id"]:
-            state["running"]["prompt_id"] = prompt_id
-            _queue_state_save(state)
-
-        return web.Response(
-            text=json.dumps({"success": True, "job": job,
-                             "prompt_id": prompt_id}),
-            content_type="application/json")
-
-    @routes.post("/studio5090/hdr_queue/job_complete")
-    async def hdr_queue_job_complete(request):
-        """
-        Widget notifies that the running job's prompt has finished (success
-        or error). We run VHS audio-twin cleanup, move the job into completed,
-        and clear the running slot so the widget can call run_next.
-        Body: {status: "ok"|"error", error?: str}
-        """
-        data = await request.json()
-        status = data.get("status", "ok")
-        err    = data.get("error")
-
-        state = _queue_state_load()
-        job = state.get("running")
-        if not job:
-            return web.Response(
-                text=json.dumps({"success": False, "error": "No running job"}),
-                content_type="application/json")
-
-        # Cleanup VHS audio-twin only on success — if it failed, leave the
-        # outputs alone so the user can inspect.
-        # v1.5.2: HDR masters now write into VIDEOS/HDR/ (not VIDEOS/), and we
-        # strip trailing underscores from the scene stem to match the cleaner
-        # filename produced by the mutate function. Both must agree or the
-        # cleanup won't find the files.
-        if status == "ok":
-            try:
-                cleanup_scene = job["scene_name"].rstrip("_")
-                _cleanup_vhs_audio_twin(
-                    cleanup_scene,
-                    _videos_hdr_path(job["project"])
-                )
-            except Exception as e:
-                print(f"[Studio5090] VHS cleanup raised: {e}")
-
-        # v1.5.1: remove the source-video copy we staged into input/ at submit
-        # time. Best-effort — leaves the file alone if the delete fails.
-        input_copy = job.get("_input_copy")
-        if input_copy:
-            try:
-                if os.path.isfile(input_copy):
-                    os.remove(input_copy)
-                    print(f"[Studio5090] HDR: removed staged input "
-                          f"{os.path.basename(input_copy)}")
-            except Exception as e:
-                print(f"[Studio5090] Input cleanup raised: {e}")
-
-        import time
-        completed_entry = {**job, "status": status, "completed_at": time.time()}
-        # Don't persist the internal staging path in the completed history;
-        # it's an implementation detail and would clutter the queue state file.
-        completed_entry.pop("_input_copy", None)
-        if err:
-            completed_entry["error"] = err
-        state["completed"].append(completed_entry)
-        state["running"] = None
-
-        # v1.5.2: strict auto-clear. When the queue naturally drains (running
-        # is now None, pending is empty), clear the completed list too. The
-        # user said: "Strict auto clear when queue is done and empty." This
-        # gives a clean state each session and fixes the stale-progress-bar
-        # issue (the prior 1/3 reading came from completed jobs persisting
-        # across sessions). The widget shows a transient "Queue complete"
-        # status before the next state reload reflects the cleared list.
-        cleared_count = 0
-        if not state["pending"]:
-            cleared_count = len(state["completed"])
-            state["completed"] = []
-
-        _queue_state_save(state)
-
-        return web.Response(
-            text=json.dumps({"success": True,
-                             "pending_remaining": len(state["pending"]),
-                             "auto_cleared": cleared_count}),
-            content_type="application/json")
-
-    @routes.post("/studio5090/hdr_queue/recover_running")
-    async def hdr_queue_recover_running(request):
-        """
-        Called by the widget on first load. If a `running` job is set but
-        ComfyUI doesn't know about its prompt_id (e.g. restart killed it),
-        push it back to pending head so it can be retried.
-        Body: {force: bool}  — if true, recover unconditionally
-        """
-        data = await request.json()
-        force = bool(data.get("force", False))
-        state = _queue_state_load()
-        if not state.get("running"):
-            return web.Response(
-                text=json.dumps({"success": True, "recovered": False}),
-                content_type="application/json")
-
-        # We don't currently probe ComfyUI's /history to verify the prompt
-        # is still active — that's a future improvement. For now, the widget
-        # can call this with force=True after confirming with the user.
-        if not force:
-            return web.Response(
-                text=json.dumps({"success": True, "recovered": False,
-                                 "needs_confirm": True,
-                                 "running": state["running"]}),
-                content_type="application/json")
-
-        job = state["running"]
-        job.pop("prompt_id", None)  # clear stale prompt id
-        state["pending"].insert(0, job)
-        state["running"] = None
-        _queue_state_save(state)
-        return web.Response(
-            text=json.dumps({"success": True, "recovered": True}),
-            content_type="application/json")
 
     print("[Studio5090] API routes registered OK")

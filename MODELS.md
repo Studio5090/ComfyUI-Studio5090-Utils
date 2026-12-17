@@ -1,5 +1,7 @@
 # Studio5090 — Required Models
 
+> **v2.0:** the current list of model files, with download links, is in the **Models** section of `README.md`.  This file is kept for its history and background notes, and some of the files named below are no longer used.
+
 This document lists every model file the Studio5090 toolkit expects, where
 each file should live in your ComfyUI installation, and what part of the
 pipeline depends on it.
@@ -297,6 +299,8 @@ seeing every pixel.
 ---
 
 ## v1.5.0 — HDR Render Queue + companion utilities
+
+> **Removed in v1.7.69.**  The HDR Render Queue node and its LTX-2.3 HDR workflow are no longer part of Studio5090.  For HDR, use LTX-2.5, which renders HDR ProRes directly.  The notes below are kept as history.
 
 This release ships the locked-scope **HDR Render Queue** node (the
 v1.5 headline) plus three smaller adds picked up from in-session

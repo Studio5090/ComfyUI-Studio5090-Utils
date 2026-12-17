@@ -398,10 +398,13 @@ function setup(node) {
   };
 
   slider.addEventListener("input", () => showFrame(+slider.value));
-  bFirst.onclick = () => showFrame(0);
-  bBack.onclick = () => showFrame(+slider.value - 1);
-  bNext.onclick = () => showFrame(+slider.value + 1);
-  bLast.onclick = () => showFrame(st.count - 1);
+  // v1.7.69: tell ComfyUI the workflow changed when the scrubber is released
+  // or a step button is pressed, so the unsaved-changes warning appears.
+  slider.addEventListener("change", () => markChanged());
+  bFirst.onclick = () => { showFrame(0); markChanged(); };
+  bBack.onclick = () => { showFrame(+slider.value - 1); markChanged(); };
+  bNext.onclick = () => { showFrame(+slider.value + 1); markChanged(); };
+  bLast.onclick = () => { showFrame(st.count - 1); markChanged(); };
   fileIn.onchange = async () => {
     const file = fileIn.files && fileIn.files[0];
     if (!file) return;
@@ -440,6 +443,7 @@ function setup(node) {
     }
     if (token !== st.loadToken || !ref) return;
     wVideo.value = ref;
+    markChanged();   // v1.7.69: a new video is an unsaved change
     loadVideo(ref);
   };
   choose.onclick = () => { fileIn.value = ""; fileIn.click(); };

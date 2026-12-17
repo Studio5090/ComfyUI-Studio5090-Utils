@@ -4,8 +4,118 @@
 # Provided "AS IS", without warranty of any kind.
 
 """
-Studio_5090 Utility Nodes — v1.7.60
+Studio_5090 Utility Nodes — v2.0.0
 Designed by Alan Rosenfeld + Claude (Anthropic), 2026.
+
+v2.0.0 release (over v1.7.69):
+  - Prompts are written by ComfyUI's built-in Generate Text node with
+    qwen3.5 9B int8 (qwen3.5_9b_int8_convrot) in all three templates.  The
+    Prompt Generator and Ollama are no longer used.
+  - Templates rev21: LTX-2.5 int8 (KJ loader) recommended alongside
+    LTX-2.3, FLUX.2 dev fp8mixed with the Mistral fp8 text encoder, and a
+    VRAM unload after Generate Text in all three.  Every loader's hidden
+    download link now matches the file it loads, with official links for
+    the qwen3.5 LLM and the LTX-2.5 int8 transformer.  The MODELS notes in
+    the templates list the same files.
+  - New projects no longer get EXR/ and VIDEOS/HDR/ folders, which only the
+    removed HDR Render Queue used.  Existing folders are left alone.
+  - README rewritten for v2.0: what's new, Generate Text setup, Modern
+    Node Design and Video Helper Suite settings with screenshots, the full
+    model list with links, and prompt-writing tips.
+  - Includes everything from v1.7.69 below.
+
+v1.7.69 release (over v1.7.68), a step toward v2.0:
+  - New node: Studio5090 Render LLM.  Three teal buttons stacked one above
+    the other, LTX Prompt (the default), Rigid Body and Creature FX.  Its
+    system_prompt output is the full text of the chosen system prompt, for
+    Generate Text's system_prompt input.  The three system prompts now ship
+    in templates/llm (LTX2.3.2_Prompt_LLM.txt, LTX2.3.2_RBD_LLM.txt and
+    LTX2.3.2_CFX_LLM.txt) instead of sitting in text boxes in RENDER.  A
+    copy with the same name in STUDIO5090 is used instead, and edits to it
+    are picked up on the next run.
+  - LTX Prompt LLM: camera language is copied word for word as its own
+    sentence after the last action, and each action is its own sentence.
+  - Casting Director LLM revised: keeps the user's own words for age,
+    person and place, says her voice or his voice, writes low alto for a
+    deep female voice, knows the Southern states and cities, never writes
+    the character's name, adds smoker texture only when smoking is
+    mentioned, and rewrites no and without phrases as what is there.
+  - Accents, Southern: the examples keep the user's words, and the user's
+    own Well or Now is kept.
+  - FLUX.2 formatter: keeps colors, skin, body, clothing, hair, makeup,
+    expression, props and light, and rewrites descriptions of what is
+    missing as what is there, since FLUX.2 cannot follow negation.
+  - Frame Grab: choosing a video, releasing the scrubber or pressing a step
+    button now marks the workflow as changed, so ComfyUI warns before
+    closing it unsaved.
+  - Removed: the HDR Render Queue node and its LTX-2.3 HDR workflow.  For
+    HDR, use LTX-2.5, which renders HDR ProRes directly.  A saved workflow
+    that still has the queue node will show it as missing; delete it.
+  - README: a section on aspect ratios and Letterbox, in delivery terms.
+
+v1.7.68 release (over v1.7.67):
+  - Aspect Ratio: two new choices.  9:16 Vertical (P1 192 x 320, P3
+    768 x 1280) for phone and social video, and 4:3 TV (P1 256 x 192,
+    P3 1024 x 768).  Letterbox is unchanged.
+  - The ComfyUI log now shows where projects are looked for at startup,
+    for example "[Studio5090] Projects folder: .../output/STUDIO5090
+    (48 projects)".
+  - When no projects are found, the Project, Create and Casting Project
+    Managers and the HDR Render Queue say which folder was searched.  The
+    Open Workflow picker shows the full path.
+  - "API routes registered OK" now prints once at startup instead of twice.
+  - Save Result: the node shows the saved image again.  It sent an empty
+    folder with the file name, so newer frontends showed "Image failed to
+    load".  Saving itself was not affected.
+  - Templates updated: CREATE, CASTING and RENDER now run the Prompt
+    Generator through Ollama with qwen3-vl:8b-instruct, and ship with both
+    LTX-2.3 and LTX-2.5.  LTX-2.5 uses the
+    ltx-2.5-22b-distilled-transformer-comfy-int8-convrot model and the
+    gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot text encoder.
+  - README: new setup steps for the Prompt Generator with Ollama.  Tested
+    with prompt-manager 3.0.  The next prompt-manager release drops Ollama,
+    so the templates will be updated when it comes out.
+
+v1.7.67 release (over v1.7.66):
+  - Toggle buttons work again on newer ComfyUI frontends (1.61 and later):
+    Latent Mode, Latent Resolution, Audio Pad Switch, Audio Select and
+    Still/Video Switch.  Clicks are now tested against where the buttons
+    are drawn, instead of a position worked out from the title bar.
+
+v1.7.66 release (over v1.7.65):
+  - Project Manager, Create Project Manager and HDR Render Queue: the Project,
+    Subject and Video dropdowns open again on newer ComfyUI frontends (1.61
+    and later), which closed the list the moment it opened.  The list now
+    stays open until you pick an item, click somewhere else, or press Escape.
+  - Motion Blur: Zoom amount now starts at 0.05 instead of 0.5.
+
+v1.7.65 release (over v1.7.64):
+  - New node: Studio5090 Motion Blur (Studio5090/Image).  GIMP-style Linear
+    blur (length in pixels, any angle, default 5 px horizontal) and Zoom
+    blur (amount, default 0.5, adjustable centre).  Works on single images
+    and frame batches, on the graphics card, a few frames at a time.
+
+v1.7.64 release (over v1.7.63):
+  - Aspect Ratio: the first choice now reads 16:9 instead of NONE.  A
+    workflow saved with NONE still runs, as 16:9.
+
+v1.7.63 release (over v1.7.62):
+  - File Path Logic: optional width and height inputs from Aspect Ratio.
+    When wired, the saves are named by their real size: P3 x4, LTX 2.3 HD
+    x6, 2K x8 from P1.  320 x 192 gives the same names as before.  Unwired,
+    the typed suffixes are used as before.
+
+v1.7.62 release (over v1.7.61):
+  - New node: Studio5090 Aspect Ratio (Studio5090/Image).  Same dropdown as
+    Letterbox, two INT outputs, width and height, for P1 of a native
+    widescreen render.  Multiples of 32, at most 61,440 pixels.  NONE is
+    320 x 192.  P4 is 8x.
+
+v1.7.61 release (over v1.7.60):
+  - New node: Studio5090 Letterbox (Studio5090/Image).  Black bars over the
+    top and bottom for 1.85, 1.90, 2.00, 2.20, 2.35, 2.39, 2.55 or 2.76:1.
+    Cover, black only, equal bars, worked out from the image width.  NONE
+    passes the image through.  Works on single images and frame batches.
 
 v1.7.60 release (over v1.7.59):
   - HDR ProRes Save cuts the audio to the length of the video, like the mp4
@@ -678,6 +788,7 @@ v1.5.1 hotfix (over v1.5.0):
 Nodes:
   Studio5090AudioPadSwitch       — Normal (True) / Padded (False)
   Studio5090AudioSelect          — Audio File (True) / Prompt Audio (False)
+  Studio5090RenderLLM            — LTX Prompt / Rigid Body / Creature FX system prompt (STRING)
   Studio5090LatentMode           — Empty Latent (True) / Image Input (False)
   Studio5090LatentResolution     — 1536x864 (True) / 768x432 (False)
   Studio5090StillVideoSwitch     — Still Image (True) / Video Grab (False)
@@ -689,12 +800,7 @@ Nodes:
                                     (v1.4.5: embeds workflow metadata in PNG so saved
                                     images can be dragged back into ComfyUI to restore
                                     the originating workflow — matches native SaveImage)
-  Studio5090HDRRenderQueue       — Queue LTX HDR renders across a project's VIDEOS/, with
-                                    crash recovery, per-job ProRes/EXR toggles, smart-match
-                                    model resolution, and VHS audio-twin cleanup
-                                    (v1.5.1: input/ staging; v1.5.2: VIDEOS/HDR/ output
-                                    folder, companion PNG removal, auto-clear-on-empty,
-                                    manual Clear Queue button)
+  (Studio5090HDRRenderQueue was removed in v1.7.69.)
 """
 
 import os
@@ -1253,10 +1359,11 @@ class Studio5090RenderProjectManager:
             return {"success": False, "exists": True,
                     "error": f"Project '{name}' already exists"}
         try:
+            # v2.0.0: EXR/ and VIDEOS/HDR/ are no longer created.
             for fn in [_create_path, _edits_path, _multiangle_root,
-                       _videos_path, _videos_hdr_path, _videos_debug_path,
+                       _videos_path, _videos_debug_path,
                        _movies_path, _audio_path, _music_path,
-                       _characters_path, _exr_path,
+                       _characters_path,
                        _workflows_path]:  # v1.6.0
                 os.makedirs(fn(name), exist_ok=True)
 
@@ -1314,7 +1421,8 @@ class Studio5090RenderProjectManager:
 
     @classmethod
     def get_projects(cls):
-        return {"projects": _list_projects()}
+        # v1.7.68: also send the folder searched, so an empty list can say where.
+        return {"projects": _list_projects(), "root": _studio_root()}
 
     @classmethod
     def get_subjects(cls, project):
@@ -1820,6 +1928,55 @@ def _llm_overrides():
     return [label for label, fname in _LLM_FILES if _llm_file(fname)[1]]
 
 
+# v1.7.69: the RENDER system prompts, chosen with the Studio5090 Render LLM
+# buttons and wired into Generate Text's system_prompt.  Button label ->
+# (log label, file name in templates/llm).  The first one is the default.
+_RENDER_LLM_FILES = {
+    "LTX Prompt":  ("LTX Prompt LLM",  "LTX2.3.2_Prompt_LLM.txt"),
+    "Rigid Body":  ("Rigid Body LLM",  "LTX2.3.2_RBD_LLM.txt"),
+    "Creature FX": ("Creature FX LLM", "LTX2.3.2_CFX_LLM.txt"),
+}
+_RENDER_LLM_DEFAULT = "LTX Prompt"
+
+
+class Studio5090RenderLLM:
+    """
+    Studio5090 Render LLM (v1.7.69)
+
+    Three stacked buttons, one on at a time: LTX Prompt, Rigid Body and
+    Creature FX.  The output is the full text of the chosen system prompt,
+    for Generate Text's system_prompt input.  The files live in
+    templates/llm, and a copy with the same name in the STUDIO5090 folder
+    is used instead, like the other LLM files.  Editing that copy is picked
+    up on the next run.
+    """
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"llm": (list(_RENDER_LLM_FILES.keys()),
+                                     {"default": _RENDER_LLM_DEFAULT})}}
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("system_prompt",)
+    FUNCTION     = "select"
+    CATEGORY     = "Studio5090/Utilities"
+
+    @classmethod
+    def IS_CHANGED(cls, llm):
+        label, fname = _RENDER_LLM_FILES.get(llm, _RENDER_LLM_FILES[_RENDER_LLM_DEFAULT])
+        path = _llm_file(fname)[0]
+        try:
+            return f"{llm}:{path}:{os.path.getmtime(path)}"
+        except OSError:
+            return f"{llm}:{path}:missing"
+
+    def select(self, llm):
+        label, fname = _RENDER_LLM_FILES.get(llm, _RENDER_LLM_FILES[_RENDER_LLM_DEFAULT])
+        text = _read_llm(label, fname)
+        logging.info(f"[Studio5090 Render LLM] {llm}: {fname} ({len(text)} characters)")
+        return (text,)
+
+
 # v1.7.46: every text file a user can replace with their own copy in the
 # STUDIO5090 folder, as (label, file name).
 _OVERRIDABLE_FILES = (("Accents", "accents.txt"),
@@ -1827,7 +1984,7 @@ _OVERRIDABLE_FILES = (("Accents", "accents.txt"),
                       ("FLUX Render Style LLM", "flux_render_style_llm.txt"),
                       ("QWEN Render Style Prompt", "qwen_render_style_prompt.txt"),
                       ("QWEN Turntable LTX2.3 Render Style", "qwen_turntable_ltx2.3_render_style.txt"),
-                      ) + _LLM_FILES
+                      ) + _LLM_FILES + tuple(_RENDER_LLM_FILES.values())
 
 
 def _all_overrides(log=False):
@@ -2139,457 +2296,17 @@ class Studio5090SaveResult:
             # good balance of speed vs file size for PNGs with metadata.
             img.save(fpath, format="PNG",
                      pnginfo=metadata, compress_level=4)
-            results.append({"filename": fname, "subfolder": "", "type": "output"})
+            # v1.7.68: send the real folder with the file name, the way
+            # ComfyUI's own Save Image does, so the node can show the image.
+            # An empty subfolder pointed the preview at output/<file>, which
+            # newer frontends report as "Image failed to load".
+            results.append({"filename": fname,
+                            "subfolder": os.path.join(STUDIO5090_ROOT, project, folder),
+                            "type": "output"})
             print(f"[Studio5090] Saved {type_key} result: {fpath}")
 
         # Clear any previous skip badge by sending an empty skip status
         return {"ui": {"images": results, "studio5090_skip": [""]}}
-
-# ---------------------------------------------------------------------------
-# HDR Render Queue node (v1.5.0)
-# ---------------------------------------------------------------------------
-
-# The HDR template ships with this package at templates/hdr_workflow.json.
-# Loaded once and cached on first queue execution.
-_HDR_TEMPLATE_CACHE = None
-
-# Node IDs from the LTX-2.3 IC-LoRA HDR Distilled template. These are the
-# specific nodes the queue rewrites per job. If the template changes, update
-# this map — the rest of the queue logic keys off these names.
-HDR_TEMPLATE = {
-    "load_video":           "5106",   # LoadVideo
-    "video_combine":        "5127",   # VHS_VideoCombine — output naming + ProRes settings
-    "hdr_postprocess":      "5126",   # LTXVHDRDecodePostprocess — EXR save toggle + dir
-    "random_noise":         "4832",   # RandomNoise — seed (left alone by default)
-}
-
-# Smart-match resolution targets. Each entry is (node_id, widget_name).
-# The queue resolves each model name through folder_paths and rewrites the
-# widget value at submit time so users with different model-folder layouts
-# don't need to manually edit the template.
-HDR_MODEL_WIDGETS = [
-    ("3940", "ckpt_name"),       # CheckpointLoaderSimple — main checkpoint
-    ("5011", "lora_name"),       # LTXICLoRALoaderModelOnly — HDR IC-LoRA
-    ("5023", "text_encoder"),    # LTXAVTextEncoderLoader — Gemma text encoder
-    ("5023", "ckpt_name"),       # LTXAVTextEncoderLoader — transformer checkpoint
-    ("5125", "lora_name"),       # LTXICLoRALoaderModelOnly — distilled LoRA
-]
-
-
-def _hdr_template_path():
-    """Absolute path to the shipped HDR workflow template."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(here, "templates", "hdr_workflow.json")
-
-
-def _load_hdr_template():
-    """Load and cache the HDR template. Returns the UI-format workflow JSON."""
-    global _HDR_TEMPLATE_CACHE
-    if _HDR_TEMPLATE_CACHE is None:
-        with open(_hdr_template_path(), "r", encoding="utf-8") as f:
-            _HDR_TEMPLATE_CACHE = json.load(f)
-    # Deep-copy so caller can mutate without poisoning the cache
-    import copy
-    return copy.deepcopy(_HDR_TEMPLATE_CACHE)
-
-
-def _queue_state_path():
-    """Single global queue state file at STUDIO5090/.queue_state.json."""
-    return os.path.join(_studio_root(), ".queue_state.json")
-
-
-def _queue_state_load():
-    """Load queue state, returning a default skeleton if missing/corrupt."""
-    path = _queue_state_path()
-    default = {"pending": [], "running": None, "completed": [], "version": 1}
-    if not os.path.isfile(path):
-        return default
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        # Backfill any missing keys for forward-compat
-        for k, v in default.items():
-            data.setdefault(k, v)
-        return data
-    except Exception as e:
-        print(f"[Studio5090] Queue state load failed ({e}); starting fresh")
-        return default
-
-
-def _queue_state_save(state):
-    """Write queue state atomically (write+rename) to avoid corruption mid-write."""
-    path = _queue_state_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=2)
-    os.replace(tmp, path)
-
-
-def _list_project_videos(project):
-    """List .mp4/.mov files in STUDIO5090/<project>/VIDEOS/, filenames only."""
-    if not project:
-        return []
-    path = _videos_path(project)
-    if not os.path.isdir(path):
-        return []
-    return sorted([
-        f for f in os.listdir(path)
-        if f.lower().endswith((".mp4", ".mov", ".mkv", ".webm"))
-    ])
-
-
-def _smart_match_model(requested_name, model_kind="checkpoints"):
-    """
-    Three-tier model path resolution.
-
-    Tier 1 — exact match: the requested string is already a valid relative
-             path in one of the model folders for this kind.
-    Tier 2 — filename match: ignore the directory portion; match by leaf
-             filename anywhere in the model folders for this kind.
-    Tier 3 — unique substring: if there's exactly one model whose filename
-             contains the requested leaf (without extension), return it.
-
-    Returns the resolved relative path that ComfyUI's loader will accept,
-    or the original requested_name if nothing matches (let ComfyUI surface
-    the error — we don't want silent rewrites to a wrong model).
-    """
-    if not requested_name:
-        return requested_name
-
-    # Normalize Windows backslashes to forward slashes for portable matching
-    norm_requested = requested_name.replace("\\", "/")
-    requested_leaf = os.path.basename(norm_requested)
-
-    # Get the candidate file list from folder_paths for this model kind
-    try:
-        candidates = folder_paths.get_filename_list(model_kind)
-    except Exception:
-        return requested_name
-    if not candidates:
-        return requested_name
-
-    # Tier 1: exact match (try both original and normalized forms)
-    if requested_name in candidates:
-        return requested_name
-    if norm_requested in candidates:
-        return norm_requested
-
-    # Tier 2: filename match — find any candidate whose basename equals leaf
-    leaf_matches = [c for c in candidates
-                    if os.path.basename(c.replace("\\", "/")) == requested_leaf]
-    if len(leaf_matches) == 1:
-        return leaf_matches[0]
-    if len(leaf_matches) > 1:
-        # Ambiguous — prefer the one with the most path-component overlap
-        req_parts = set(p for p in norm_requested.split("/") if p)
-        best = max(leaf_matches,
-                   key=lambda c: len(req_parts & set(c.replace("\\","/").split("/"))))
-        return best
-
-    # Tier 3: unique substring (without extension) — last resort
-    stem = os.path.splitext(requested_leaf)[0].lower()
-    if stem:
-        substr_matches = [c for c in candidates
-                          if stem in os.path.basename(c).lower()]
-        if len(substr_matches) == 1:
-            return substr_matches[0]
-
-    # No match — return original; ComfyUI will surface a clear loader error
-    return requested_name
-
-
-def _ui_workflow_to_api(ui_workflow):
-    """
-    Convert a UI-format workflow (the format ComfyUI saves to .json) into the
-    API format expected by the /prompt endpoint.
-
-    UI format nodes carry inputs as an array of {name, type, widget?, link?}
-    plus widgets_values that can be either a positional list OR a named dict
-    (VHS-family nodes use dict form).
-
-    API format keys nodes by id (string), each {class_type, inputs}, where
-    inputs is a dict of name->value, and linked inputs are [src_id_str, slot].
-
-    Caveats handled:
-      - Input slot may have BOTH a `widget` block AND a non-null `link` —
-        the link wins for serialization, but the widget still counts toward
-        positional widget indexing (list-form widgets_values only).
-      - Non-executable nodes (Note, Reroute, PrimitiveNode) are skipped.
-      - Nodes with mode != 0 are skipped (muted/bypassed).
-    """
-    # Index links: each link is [link_id, src_node, src_slot, dst_node, dst_slot, type]
-    links_by_id = {}
-    for link in ui_workflow.get("links", []) or []:
-        if isinstance(link, list) and len(link) >= 6:
-            links_by_id[link[0]] = link
-
-    api = {}
-    for node in ui_workflow.get("nodes", []) or []:
-        if node.get("type") in ("Note", "PrimitiveNode", "Reroute"):
-            continue
-        if node.get("mode", 0) != 0:
-            # mode 0 = active; non-zero = muted/bypassed
-            continue
-
-        node_api = {"class_type": node["type"], "inputs": {}}
-        widget_vals = node.get("widgets_values")
-        is_dict_widgets = isinstance(widget_vals, dict)
-        is_list_widgets = isinstance(widget_vals, list)
-        widget_idx = 0
-
-        for inp in (node.get("inputs") or []):
-            name = inp.get("name") or inp.get("localized_name")
-            if not name:
-                continue
-            link_id = inp.get("link")
-            has_widget = "widget" in inp
-
-            if link_id is not None:
-                link = links_by_id.get(link_id)
-                if link is not None:
-                    node_api["inputs"][name] = [str(link[1]), link[2]]
-                if has_widget and is_list_widgets:
-                    widget_idx += 1
-            elif has_widget:
-                if is_list_widgets and widget_idx < len(widget_vals):
-                    node_api["inputs"][name] = widget_vals[widget_idx]
-                    widget_idx += 1
-                elif is_dict_widgets and name in widget_vals:
-                    node_api["inputs"][name] = widget_vals[name]
-
-        api[str(node["id"])] = node_api
-    return api
-
-
-def _mutate_hdr_workflow_for_job(ui_workflow, job):
-    """
-    Given a fresh copy of the UI-format HDR template and a queue job dict,
-    rewrite the relevant widget values in place.
-
-    Job dict shape:
-      {
-        "project":      str,   # Studio5090 project name
-        "source_video": str,   # filename within STUDIO5090/<project>/VIDEOS/
-        "scene_name":   str,   # output stem; e.g. "RUSTY_SCENE" -> RUSTY_SCENE_HDR.mov
-        "save_exr":     bool,  # also write EXR sequence to EXR/<scene_name>/
-        "save_prores":  bool,  # write ProRes .mov (typical: True)
-      }
-    """
-    project   = job["project"]
-    # v1.5.2: strip trailing underscores from the scene stem so source files
-    # named like "SCENE1_00010_.mp4" don't produce "SCENE1_00010__HDR" output
-    # (double underscore). The trailing _ comes from ComfyUI's auto-increment
-    # naming convention and is cosmetic — we want clean "<scene>_HDR" here.
-    scene     = job["scene_name"].rstrip("_")
-    src_video = job["source_video"]
-    save_exr  = bool(job.get("save_exr", False))
-
-    # Build a quick id -> node lookup for in-place edits
-    by_id = {str(n["id"]): n for n in ui_workflow.get("nodes", [])}
-
-    def _set_widget(node, name, value):
-        """Set a widget value on a UI-format node, handling list vs dict form."""
-        wv = node.get("widgets_values")
-        if isinstance(wv, dict):
-            wv[name] = value
-            return
-        if not isinstance(wv, list):
-            return
-        # Positional: walk inputs to find the slot index for this widget name
-        # (matching the converter's logic for list-form widgets).
-        idx = 0
-        for inp in (node.get("inputs") or []):
-            if "widget" in inp:
-                if (inp.get("name") == name or
-                    inp.get("localized_name") == name):
-                    if idx < len(wv):
-                        wv[idx] = value
-                    return
-                idx += 1
-
-    # --- LoadVideo (5106): set source video filename
-    n_load = by_id.get(HDR_TEMPLATE["load_video"])
-    if n_load:
-        _set_widget(n_load, "file", src_video)
-
-    # --- VHS_VideoCombine (5127): output ProRes path
-    # filename_prefix is a path-relative prefix that ComfyUI joins with the
-    # output directory. v1.5.2: HDR masters now go into VIDEOS/HDR/ so they
-    # cluster separately from SDR LTX renders (which remain in VIDEOS/).
-    # STUDIO5090/<project>/VIDEOS/HDR/<scene>_HDR yields
-    # STUDIO5090/<project>/VIDEOS/HDR/<scene>_HDR_00001-audio.mov and
-    # STUDIO5090/<project>/VIDEOS/HDR/<scene>_HDR_00001.mov (audio twin).
-    n_vid = by_id.get(HDR_TEMPLATE["video_combine"])
-    if n_vid:
-        out_prefix = f"STUDIO5090/{project}/VIDEOS/HDR/{scene}_HDR"
-        _set_widget(n_vid, "filename_prefix", out_prefix)
-        # save_output should be True for ProRes (the typical case)
-        _set_widget(n_vid, "save_output", bool(job.get("save_prores", True)))
-
-    # --- LTXVHDRDecodePostprocess (5126): EXR settings
-    n_hdr = by_id.get(HDR_TEMPLATE["hdr_postprocess"])
-    if n_hdr:
-        _set_widget(n_hdr, "save_exr", save_exr)
-        if save_exr:
-            # Per-scene subfolder under EXR/. Forward slashes since LTX
-            # postprocess writes from Python and tolerates either form;
-            # this matches the rest of the toolkit's path style.
-            exr_dir = f"STUDIO5090/{project}/EXR/{scene}"
-            _set_widget(n_hdr, "output_dir", exr_dir)
-            _set_widget(n_hdr, "filename_prefix", scene)
-
-    # --- Smart-match all model paths to whatever's actually installed
-    for nid, widget_name in HDR_MODEL_WIDGETS:
-        n = by_id.get(nid)
-        if not n:
-            continue
-        wv = n.get("widgets_values")
-        # Figure out the requested value (the template's stored model path)
-        requested = None
-        if isinstance(wv, dict):
-            requested = wv.get(widget_name)
-        elif isinstance(wv, list):
-            # Walk inputs to find the positional widget index
-            idx = 0
-            for inp in (n.get("inputs") or []):
-                if "widget" in inp:
-                    if (inp.get("name") == widget_name or
-                        inp.get("localized_name") == widget_name):
-                        if idx < len(wv):
-                            requested = wv[idx]
-                        break
-                    idx += 1
-        if not requested:
-            continue
-        # Resolve and write back. Use "checkpoints" folder for ckpt_name +
-        # text_encoder (both live there in practice on Alan's setup), "loras"
-        # for lora_name. We accept the slightly fuzzy categorization because
-        # smart-match will fall back gracefully if a folder is empty.
-        if "lora" in widget_name.lower():
-            kind = "loras"
-        else:
-            kind = "checkpoints"
-        resolved = _smart_match_model(requested, kind)
-        if resolved != requested:
-            _set_widget(n, widget_name, resolved)
-            print(f"[Studio5090] HDR smart-match: {widget_name} "
-                  f"{requested!r} -> {resolved!r}")
-
-    return ui_workflow
-
-
-def _cleanup_vhs_audio_twin(scene_stem, videos_dir):
-    """
-    VHS_VideoCombine emits both an audio-bearing file (.../<stem>_HDR_NNNNN-audio.mov)
-    and a silent twin (.../<stem>_HDR_NNNNN.mov). Audio is the one we want.
-
-    Strategy: scan videos_dir for files matching <scene_stem>_HDR_*-audio.mov,
-    and for each one, delete the matching silent twin and rename the audio
-    file to drop the '-audio' suffix.
-
-    Idempotent — safe to call repeatedly.
-    """
-    if not os.path.isdir(videos_dir):
-        return
-    prefix = f"{scene_stem}_HDR_"
-    suffix = "-audio.mov"
-    cleaned = 0
-    for fname in sorted(os.listdir(videos_dir)):
-        if not (fname.startswith(prefix) and fname.endswith(suffix)):
-            continue
-        audio_path = os.path.join(videos_dir, fname)
-        silent_name = fname[:-len(suffix)] + ".mov"   # drop "-audio", keep .mov
-        silent_path = os.path.join(videos_dir, silent_name)
-        try:
-            if os.path.isfile(silent_path):
-                os.remove(silent_path)
-            # Now rename audio -> silent's name (the clean final name)
-            os.rename(audio_path, silent_path)
-            cleaned += 1
-            print(f"[Studio5090] HDR cleanup: kept {silent_name}, removed audio-less twin")
-        except Exception as e:
-            print(f"[Studio5090] HDR cleanup error on {fname}: {e}")
-
-    # v1.5.2: VHS_VideoCombine always writes a companion <prefix>_NNNNN.png
-    # alongside the video, containing the workflow JSON as PNG metadata.
-    # Useful for SDR pipelines where you might want to recover the source
-    # workflow, but these HDR renders are API-driven and the PNG is just
-    # clutter. Remove any matching <scene>_HDR_*.png files from the same dir.
-    png_removed = 0
-    for fname in sorted(os.listdir(videos_dir)):
-        if fname.startswith(prefix) and fname.endswith(".png"):
-            try:
-                os.remove(os.path.join(videos_dir, fname))
-                png_removed += 1
-            except Exception as e:
-                print(f"[Studio5090] HDR cleanup PNG error on {fname}: {e}")
-    if png_removed:
-        print(f"[Studio5090] HDR cleanup: removed {png_removed} companion workflow PNG(s)")
-
-    if cleaned:
-        print(f"[Studio5090] HDR cleanup: processed {cleaned} output pair(s)")
-
-
-class Studio5090HDRRenderQueue:
-    """
-    Studio5090 HDR Render Queue (v1.5.0)
-
-    Queue multiple LTX HDR renders against one project's VIDEOS/ folder.
-    Jobs persist across ComfyUI restarts via a single global state file at
-    STUDIO5090/.queue_state.json — so a crash or restart doesn't lose work.
-
-    Per-job options:
-      - ProRes output (default ON) -> writes to VIDEOS/<scene>_HDR.mov
-      - EXR sequence (default OFF) -> writes to EXR/<scene>/frame_*.exr
-
-    Models are smart-matched at submit time so users with different model-folder
-    layouts don't need to hand-edit the shipped template. VHS_VideoCombine's
-    audio-twin behavior is cleaned up after each job ships (single clean output
-    filename, no '-audio' suffix).
-
-    Architecture: this node is a thin Python shell. Almost all interactive
-    logic lives in studio5090_hdr_queue_widget.js (canvas widget) which talks
-    to API routes in studio5090_routes.py. The node's execute is a no-op —
-    submission happens through the widget calling /studio5090/hdr_queue/*
-    routes, which use the helpers in this module.
-
-    To actually run a queued job, the widget POSTs to /studio5090/hdr_queue/run
-    which builds the API workflow and submits it to ComfyUI's /prompt endpoint.
-    """
-
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "project": ("STRING", {"default": ""}),
-            }
-        }
-
-    RETURN_TYPES = ()
-    FUNCTION     = "noop"
-    OUTPUT_NODE  = True
-    CATEGORY     = "Studio5090/HDR"
-
-    def noop(self, project):
-        # All real work happens through the widget + routes. This is just
-        # the canvas placeholder so users can drop it into a workflow.
-        return {}
-
-    # Class methods used by routes.py to drive queue ops
-    @classmethod
-    def list_videos(cls, project):
-        return {"videos": _list_project_videos(project)}
-
-    @classmethod
-    def state_load(cls):
-        return _queue_state_load()
-
-    @classmethod
-    def state_save(cls, state):
-        _queue_state_save(state)
-        return {"success": True}
-
 
 # ---------------------------------------------------------------------------
 # Node registration
@@ -2599,6 +2316,7 @@ NODE_CLASS_MAPPINGS = {
     "Studio5090AudioPadSwitch":        Studio5090AudioPadSwitch,
     "Studio5090Upscale2xSteps":        Studio5090Upscale2xSteps,
     "Studio5090AudioSelect":           Studio5090AudioSelect,
+    "Studio5090RenderLLM":             Studio5090RenderLLM,
     "Studio5090LatentMode":            Studio5090LatentMode,
     "Studio5090LatentResolution":      Studio5090LatentResolution,
     "Studio5090StillVideoSwitch":      Studio5090StillVideoSwitch,
@@ -2607,7 +2325,6 @@ NODE_CLASS_MAPPINGS = {
     "Studio5090CreateProjectManager":  Studio5090CreateProjectManager,
     "Studio5090CastingProjectManager": Studio5090CastingProjectManager,
     "Studio5090SaveResult":            Studio5090SaveResult,
-    "Studio5090HDRRenderQueue":        Studio5090HDRRenderQueue,
 }
 
 # Display names carry the toolkit version so it's visible on the canvas
@@ -2616,13 +2333,13 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "Studio5090AudioPadSwitch":        "Studio5090 Audio Pad Switch",
     "Studio5090Upscale2xSteps":        "Studio5090 2x Upscale Steps",
     "Studio5090AudioSelect":           "Studio5090 Audio Select",
+    "Studio5090RenderLLM":             "Studio5090 Render LLM",
     "Studio5090LatentMode":            "Studio5090 Latent Mode",
     "Studio5090LatentResolution":      "Studio5090 Latent Resolution",
     "Studio5090StillVideoSwitch":      "Studio5090 Still/Video Switch",
     "Studio5090Steps":                 "Studio5090 Steps",
-    "Studio5090RenderProjectManager":  "Studio5090 Render Project Manager v1.7.60",
-    "Studio5090CreateProjectManager":  "Studio5090 Create Project Manager v1.7.60",
-    "Studio5090CastingProjectManager": "Studio5090 Casting Project Manager v1.7.60",
-    "Studio5090SaveResult":            "Studio5090 Save Result v1.7.60",
-    "Studio5090HDRRenderQueue":        "Studio5090 HDR Render Queue v1.7.60",
+    "Studio5090RenderProjectManager":  "Studio5090 Render Project Manager v2.0.0",
+    "Studio5090CreateProjectManager":  "Studio5090 Create Project Manager v2.0.0",
+    "Studio5090CastingProjectManager": "Studio5090 Casting Project Manager v2.0.0",
+    "Studio5090SaveResult":            "Studio5090 Save Result v2.0.0",
 }

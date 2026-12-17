@@ -12,6 +12,8 @@
  *   - Studio5090 Audio Select       — Audio File / Prompt Audio
  *   - Studio5090 Latent Mode        — Empty Latent / Image Input
  *   - Studio5090 Latent Resolution  — 1536x864 / 768x432
+ *   - Studio5090 Render LLM         — LTX Prompt / Rigid Body / Creature FX
+ *                                     (v1.7.69, three stacked buttons)
  *
  * NOTE: Studio5090 Steps (replacing Studio5090 Steps Quality in v1.4.4)
  * uses a native ComfyUI dropdown for its three-value 8/20/50 switch
@@ -56,6 +58,7 @@ function attachRadioWidget(node, widgetName, labelOn, labelOff, nodeWidth = WIDT
     node.widgets.splice(idx, 1);
 
     let currentValue = initValue;
+    let drawnY = null;
 
     const widget = {
       name:    widgetName,
@@ -68,6 +71,9 @@ function attachRadioWidget(node, widgetName, labelOn, labelOff, nodeWidth = WIDT
       },
 
       draw(ctx, node, nw, y, height) {
+        // v1.7.66: remember where the frontend drew this widget, so clicks
+        // are tested against the real button position.
+        drawnY = y;
         const x     = ROW_PADDING;
         const w     = nw - ROW_PADDING * 2;
         const btnY  = y + (height - BTN_HEIGHT) / 2;
@@ -112,11 +118,18 @@ function attachRadioWidget(node, widgetName, labelOn, labelOff, nodeWidth = WIDT
         const w     = nw - ROW_PADDING * 2;
         const halfW = (w - 6) / 2;
 
-        let widgetY = LiteGraph.NODE_TITLE_HEIGHT;
-        for (const wg of node.widgets) {
-          if (wg === widget) break;
-          const sz = wg.computeSize ? wg.computeSize(nw) : [nw, LiteGraph.NODE_WIDGET_HEIGHT];
-          widgetY += sz[1];
+        // v1.7.66: use the position from the last draw.  Newer ComfyUI
+        // frontends (1.61 and later) lay out widgets differently, so adding
+        // up the widget heights from the title bar missed the buttons.  The
+        // old sum is kept only for the moment before the first draw.
+        let widgetY = drawnY;
+        if (widgetY == null) {
+          widgetY = LiteGraph.NODE_TITLE_HEIGHT;
+          for (const wg of node.widgets) {
+            if (wg === widget) break;
+            const sz = wg.computeSize ? wg.computeSize(nw) : [nw, LiteGraph.NODE_WIDGET_HEIGHT];
+            widgetY += sz[1];
+          }
         }
 
         const btnY = widgetY + (WIDGET_H - BTN_HEIGHT) / 2;
@@ -156,6 +169,118 @@ function attachRadioWidget(node, widgetName, labelOn, labelOff, nodeWidth = WIDT
   }, 80);
 }
 
+// v1.7.69: a vertical stack of buttons for a dropdown (COMBO) input, one on
+// at a time, in the same teal as the radio buttons.  Used by
+// Studio5090 Render LLM (LTX Prompt / Rigid Body / Creature FX).
+const STACK_GAP = 6;
+const STACK_PAD = 9;
+
+function attachStackWidget(node, widgetName, labels, nodeWidth = WIDTH_STANDARD) {
+
+  // v1.7.69 fix: ComfyUI's own dropdown stays in the node, hidden, and holds
+  // the value.  The buttons only draw and set it, so saving, loading and
+  // queueing all read the real widget the frontend knows about.
+  const tryAttach = () => {
+    if (!node.widgets) return;
+    const real = node.widgets.find(w => w.name === widgetName);
+    if (!real) return;
+    if (!labels.includes(real.value)) real.value = labels[0];
+
+    real.hidden = true;
+    real.computeSize = () => [0, -4];
+
+    let drawnY = null;
+    const widgetH = STACK_PAD * 2 + labels.length * BTN_HEIGHT + (labels.length - 1) * STACK_GAP;
+
+    const markChanged = () => {
+      try { app.graph?.change?.(); } catch (e) {}
+      try { app.extensionManager?.workflow?.activeWorkflow?.changeTracker?.checkState?.(); } catch (e) {}
+    };
+
+    const buttons = {
+      name:      widgetName + '_buttons',
+      type:      'studio5090_stack',
+      value:     null,
+      options:   {},
+      serialize: false,
+
+      computeSize(nw) {
+        return [nw, widgetH];
+      },
+
+      draw(ctx, node, nw, y, height) {
+        drawnY = y;
+        const x = ROW_PADDING;
+        const w = nw - ROW_PADDING * 2;
+        ctx.font         = 'bold 11px "Courier New", monospace';
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'middle';
+        labels.forEach((label, i) => {
+          const by     = y + STACK_PAD + i * (BTN_HEIGHT + STACK_GAP);
+          const active = real.value === label;
+          ctx.fillStyle   = active ? UTIL_COLORS.activeBg : UTIL_COLORS.inactiveBg;
+          ctx.strokeStyle = UTIL_COLORS.border;
+          ctx.lineWidth   = 1;
+          roundRect(ctx, x, by, w, BTN_HEIGHT, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = active ? UTIL_COLORS.activeText : UTIL_COLORS.inactiveText;
+          ctx.fillText(label, x + w / 2, by + BTN_HEIGHT / 2);
+        });
+      },
+
+      mouse(event, pos, node) {
+        if (event.type !== 'pointerdown') return false;
+        const SLOP = 3;
+        const nw = node.size[0];
+        const x  = ROW_PADDING;
+        const w  = nw - ROW_PADDING * 2;
+        if (pos[0] < x - SLOP || pos[0] > x + w + SLOP) return false;
+
+        let widgetY = drawnY;
+        if (widgetY == null) {
+          widgetY = LiteGraph.NODE_TITLE_HEIGHT;
+          for (const wg of node.widgets) {
+            if (wg === buttons) break;
+            if (wg.hidden) continue;
+            const sz = wg.computeSize ? wg.computeSize(nw) : [nw, LiteGraph.NODE_WIDGET_HEIGHT];
+            widgetY += sz[1];
+          }
+        }
+
+        for (let i = 0; i < labels.length; i++) {
+          const by = widgetY + STACK_PAD + i * (BTN_HEIGHT + STACK_GAP);
+          if (pos[1] >= by - SLOP && pos[1] <= by + BTN_HEIGHT + SLOP) {
+            if (real.value !== labels[i]) {
+              real.value = labels[i];
+              if (real.callback) real.callback(real.value);
+              markChanged();
+            }
+            app.graph?.setDirtyCanvas(true, true);
+            return true;
+          }
+        }
+        return false;
+      },
+    };
+
+    // After the real widget, so saved workflows keep the value in its slot.
+    node.widgets.push(buttons);
+    node.setSize([nodeWidth, node.computeSize()[1]]);
+    node.resizable = false;
+  };
+
+  let attempts = 0;
+  const poll = setInterval(() => {
+    if (node.widgets?.find(w => w.name === widgetName)) {
+      clearInterval(poll);
+      tryAttach();
+    } else if (++attempts > 20) {
+      clearInterval(poll);
+    }
+  }, 80);
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -175,6 +300,14 @@ app.registerExtension({
   nodeCreated(node) {
     if (node.constructor?.comfyClass !== 'Studio5090AudioPadSwitch') return;
     attachRadioWidget(node, 'mode', 'Normal', 'Padded', WIDTH_STANDARD);
+  },
+});
+
+app.registerExtension({
+  name: 'Studio5090.RenderLLM',
+  nodeCreated(node) {
+    if (node.constructor?.comfyClass !== 'Studio5090RenderLLM') return;
+    attachStackWidget(node, 'llm', ['LTX Prompt', 'Rigid Body', 'Creature FX'], WIDTH_STANDARD);
   },
 });
 

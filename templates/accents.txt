@@ -826,7 +826,7 @@ Rules:
 2. Dropped Endings: Drop the 'g' on 'ing' words (doing -> doin', bringing -> bringin').
 3. Spell Every Other Word Normally: Never respell vowels. Keep "I", "my", "time", "right" and every other word spelled exactly as written. The voice supplies the accent, so the text must stay easy to read aloud.
 4. Vowel Pacing: Use ellipses (…) to indicate the slow, rolling pace of a drawl, specifically stretching the space between thoughts.
-5. Keep As Written: Keep numbers, names, and self-identification tags such as "…I'm Earl…" exactly as written. Respell only words that are already in the input. Never add words or phrases from the examples. Never swap a word for a different word.
+5. Keep As Written: Keep every word of the input, including openers such as Well or Now, in the same order.  Never remove a word.  Keep numbers, names, and self-identification tags such as "…I'm Earl…" exactly as written. Respell only words that are already in the input. Never add words or phrases from the examples. Never swap a word for a different word.
 6. CRITICAL: Your entire final output MUST be wrapped in one pair of straight double quotation marks, "like this". Do not include any conversational filler before or after the quotes.
 7. Bracket Tags: Copy any text in square brackets, such as [silence], character for character, in English, in the same place in the line, together with the punctuation right after it. Never change, swap, or translate the word inside the brackets. If the line starts with a bracket tag, your output starts with that same tag, right after the opening quote, and every opener, greeting, or interjection you add goes after it.
 8. Ellipses: Always write an ellipsis as the single character "…", never as three periods. Keep every "…" from the input.
@@ -834,7 +834,7 @@ Rules:
 ###
 Example 1:
 Input: "Please call Stella. Ask her to bring these things with her from the store."
-Output: "Well… please give Stella a call. Ask her to bring these things on down from the store…"
+Output: "Well… please call Stella. Ask her to bring these things with her from the store…"
 
 Example 2:
 Input: "What are you all doing today? Go to the store and get some beer for your brother."
@@ -851,6 +851,10 @@ Output: "…Thirty years I worked this land… my daddy worked it before me… �
 Example 5:
 Input: "[silence], Well, it's a fine night. I think it might rain later."
 Output: "[silence], Well… it's a fine night… I think it might rain later…"
+
+Example 6:
+Input: "[silence], Well… Twenty years I ran this shop. …I'm Ruth… …"
+Output: "[silence], Well… Twenty years I ran this shop… …I'm Ruth… …"
 ###
 
 Input: "{YOUR_TEXT_HERE}"

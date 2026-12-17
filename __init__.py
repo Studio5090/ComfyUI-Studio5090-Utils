@@ -67,7 +67,14 @@ try:
     from .studio5090_starter_check import register_routes as _starter_routes, log_startup as _starter_log
     _starter_routes(PromptServer.instance.routes)
     _starter_log()
-    print("[Studio5090] API routes registered OK")
+    # v1.7.68: register_routes() already prints "API routes registered OK",
+    # so it is not printed a second time here.  Instead, say where the
+    # projects are looked for, so a moved or renamed output folder is easy
+    # to spot.
+    from .studio5090_utils import _studio_root, _list_projects
+    _n = len(_list_projects())
+    print(f"[Studio5090] Projects folder: {_studio_root()} "
+          f"({_n} project{'' if _n == 1 else 's'})")
 except Exception as e:
     print(f"[Studio5090] Route registration failed: {e}")
 
@@ -175,5 +182,29 @@ from .studio5090_qwen_log import (
 )
 NODE_CLASS_MAPPINGS.update(_QLOG_CLASSES)
 NODE_DISPLAY_NAME_MAPPINGS.update(_QLOG_NAMES)
+
+# v1.7.61: Studio5090 Letterbox, black bars for a widescreen aspect ratio.
+from .studio5090_letterbox import (
+    NODE_CLASS_MAPPINGS as _LB_CLASSES,
+    NODE_DISPLAY_NAME_MAPPINGS as _LB_NAMES,
+)
+NODE_CLASS_MAPPINGS.update(_LB_CLASSES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_LB_NAMES)
+
+# v1.7.62: Studio5090 Aspect Ratio, P1 width and height for native widescreen.
+from .studio5090_aspect_ratio import (
+    NODE_CLASS_MAPPINGS as _AR_CLASSES,
+    NODE_DISPLAY_NAME_MAPPINGS as _AR_NAMES,
+)
+NODE_CLASS_MAPPINGS.update(_AR_CLASSES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_AR_NAMES)
+
+# v1.7.65: Studio5090 Motion Blur, GIMP-style Linear and Zoom blur.
+from .studio5090_motion_blur import (
+    NODE_CLASS_MAPPINGS as _MB_CLASSES,
+    NODE_DISPLAY_NAME_MAPPINGS as _MB_NAMES,
+)
+NODE_CLASS_MAPPINGS.update(_MB_CLASSES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_MB_NAMES)
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]

@@ -28,6 +28,20 @@
 
 const { app } = window.comfyAPI.app;
 
+// v1.7.68: an empty project list says which folder was searched.  The path
+// is shortened from the left to fit the status line; the full path goes to
+// the browser console and to the ComfyUI log at startup.
+function s5090ShortPath(p, n = 30) {
+  if (!p) return '';
+  return p.length <= n ? p : '…' + p.slice(-(n - 1));
+}
+function s5090NoProjectsMsg(root, fallback) {
+  if (!root) return fallback;
+  console.warn('[Studio5090] No projects found in', root);
+  return `No projects in ${s5090ShortPath(root)} ↓`;
+}
+
+
 // ── Layout constants ────────────────────────────────────────────────────────
 const KPM = {
   NODE_W:    400,
@@ -1037,6 +1051,7 @@ function buildCastingPMWidget(node) {
     try {
       const d = await kapi.get('/studio5090/projects');
       ui.projects = d.projects || [];
+      ui.projectsRoot = d.root || '';
     } catch (e) { console.error('[CastingPM] loadProjects', e); }
   }
 
@@ -1504,7 +1519,7 @@ function buildCastingPMWidget(node) {
 
           case 'drop_project':
             if (!ui.projects.length) {
-              setStatus('No projects — create one below ↓', false); redraw();
+              setStatus(s5090NoProjectsMsg(ui.projectsRoot, 'No projects — create one below ↓'), false); redraw();
             } else {
               showMenu(ui.projects, async val => {
                 if (val !== getW('project')) clearCastingSettings();

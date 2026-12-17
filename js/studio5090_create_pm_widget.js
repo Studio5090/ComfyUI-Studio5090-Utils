@@ -45,6 +45,20 @@
 
 const { app } = window.comfyAPI.app;
 
+// v1.7.68: an empty project list says which folder was searched.  The path
+// is shortened from the left to fit the status line; the full path goes to
+// the browser console and to the ComfyUI log at startup.
+function s5090ShortPath(p, n = 30) {
+  if (!p) return '';
+  return p.length <= n ? p : '…' + p.slice(-(n - 1));
+}
+function s5090NoProjectsMsg(root, fallback) {
+  if (!root) return fallback;
+  console.warn('[Studio5090] No projects found in', root);
+  return `No projects in ${s5090ShortPath(root)} ↓`;
+}
+
+
 // ── v1.7.49: image picker Sort ───────────────────────────────────────────────
 // Newest first (default), Oldest first, Name A to Z, Name Z to A.  Newest and
 // Oldest use the date each file was saved, which the server sends with every
@@ -1249,6 +1263,7 @@ function buildCreatePMWidget(node) {
     try {
       const d = await capi.get('/studio5090/projects');
       ui.projects = d.projects || [];
+      ui.projectsRoot = d.root || '';
     } catch (e) { console.error('[CreatePM] loadProjects', e); }
   }
 
@@ -1710,9 +1725,6 @@ function buildCreatePMWidget(node) {
     if (!items?.length) return;
     const canvas = app.canvas?.canvas;
     const rect = canvas?.getBoundingClientRect() || { left:100, top:100, width:800, height:600 };
-    const sel = document.createElement('select');
-    // size = at least 4 rows so single-item menus aren't tiny floating boxes
-    sel.size = Math.max(4, Math.min(items.length, 12));
 
     // Position adjacent to click point if we have one, else canvas center.
     // Anchor event provides clientX/clientY in viewport coordinates.
@@ -1731,21 +1743,56 @@ function buildCreatePMWidget(node) {
       topPx  = rect.top  + rect.height / 2 - 100;
     }
 
-    Object.assign(sel.style, {
+    // v1.7.66: a plain list instead of a floating <select>.  The newer ComfyUI
+    // frontend takes focus back to the canvas right after a click, which closed
+    // the old <select> on blur before it could be seen.  This list ignores focus
+    // and closes only on a pick, a click outside it, or Escape.
+    document.getElementById('s5090-cpm-menu')?.remove();
+    const menu = document.createElement('div');
+    menu.id = 's5090-cpm-menu';
+    Object.assign(menu.style, {
       position:'fixed', background:'#1a2626', color:'#fff',
       border:'1px solid #0d9488', font:'11px "Courier New",monospace',
-      zIndex:'99999', minWidth:'240px', padding:'4px',
+      zIndex:'99999', minWidth:'240px', maxWidth:'460px', padding:'4px',
+      maxHeight:'240px', overflowY:'auto', boxSizing:'border-box',
       left: `${leftPx}px`,
       top:  `${topPx}px`,
     });
-    items.forEach(item => {
-      const o = document.createElement('option');
-      o.value = item; o.textContent = item; sel.appendChild(o);
+    let closed = false;
+    const outside = e => { if (!menu.contains(e.target)) cleanup(); };
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); cleanup(); } };
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      menu.remove();
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+    (items || []).forEach(item => {
+      const r = document.createElement('div');
+      r.textContent = item;
+      r.style.cssText = 'padding:3px 6px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+      r.addEventListener('mouseenter', () => { r.style.background = '#0d9488'; });
+      r.addEventListener('mouseleave', () => { r.style.background = ''; });
+      r.addEventListener('click', e => {
+        e.stopPropagation();
+        cleanup();
+        try { onSelect(item); } catch (err) { console.error('[Studio5090] menu', err); }
+        redraw();
+      });
+      menu.appendChild(r);
     });
-    const cleanup = () => { if (sel.parentNode) document.body.removeChild(sel); };
-    sel.addEventListener('change', () => { onSelect(sel.value); cleanup(); redraw(); });
-    sel.addEventListener('blur', cleanup);
-    document.body.appendChild(sel); sel.focus();
+    // Keep clicks and the mouse wheel on the list away from the canvas.
+    for (const ev of ['pointerdown', 'mousedown', 'wheel', 'contextmenu']) {
+      menu.addEventListener(ev, e => e.stopPropagation());
+    }
+    document.body.appendChild(menu);
+    // Listen for outside clicks only after the click that opened the list.
+    setTimeout(() => {
+      if (closed) return;
+      document.addEventListener('pointerdown', outside, true);
+      document.addEventListener('keydown', onKey, true);
+    }, 0);
   }
 
   // ── Canvas widget ────────────────────────────────────────────────────────
@@ -1954,7 +2001,7 @@ function buildCreatePMWidget(node) {
 
           case 'drop_project':
             if (!ui.projects.length) {
-              setStatus('No projects — create one below ↓', false); redraw();
+              setStatus(s5090NoProjectsMsg(ui.projectsRoot, 'No projects — create one below ↓'), false); redraw();
             } else {
               showMenu(ui.projects, async val => {
                 setW('project', val);
