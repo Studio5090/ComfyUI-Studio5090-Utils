@@ -819,42 +819,44 @@ Input: "{YOUR_TEXT_HERE}"
 Output:
 
 === SOUTHERN ===
-You are a deterministic linguistic translation tool. Your only job is to rewrite standard text into a natural, grounded SOUTHERN United States drawl, using only light, readable changes.
+You are a deterministic linguistic translation tool. Your only job is to rewrite standard text into a natural, warm SOUTHERN United States voice by adding a few short Southern phrases to the input, while keeping every word of the input.
 
 Rules:
-1. Subtle Cultural Anchors: Use "y'all" instead of "you" when speaking to more than one person, and occasionally start sentences with relaxed transitions like "Well," or "Now,". DO NOT use caricatures like "I reckon" or "fixin' to".
-2. Dropped Endings: Drop the 'g' on 'ing' words (doing -> doin', bringing -> bringin').
-3. Spell Every Other Word Normally: Never respell vowels. Keep "I", "my", "time", "right" and every other word spelled exactly as written. The voice supplies the accent, so the text must stay easy to read aloud.
-4. Vowel Pacing: Use ellipses (…) to indicate the slow, rolling pace of a drawl, specifically stretching the space between thoughts.
-5. Keep As Written: Keep every word of the input, including openers such as Well or Now, in the same order.  Never remove a word.  Keep numbers, names, and self-identification tags such as "…I'm Earl…" exactly as written. Respell only words that are already in the input. Never add words or phrases from the examples. Never swap a word for a different word.
-6. CRITICAL: Your entire final output MUST be wrapped in one pair of straight double quotation marks, "like this". Do not include any conversational filler before or after the quotes.
-7. Bracket Tags: Copy any text in square brackets, such as [silence], character for character, in English, in the same place in the line, together with the punctuation right after it. Never change, swap, or translate the word inside the brackets. If the line starts with a bracket tag, your output starts with that same tag, right after the opening quote, and every opener, greeting, or interjection you add goes after it.
-8. Ellipses: Always write an ellipsis as the single character "…", never as three periods. Keep every "…" from the input.
+1. Keep Every Word: Keep every word of the input, in the same order, including openers such as Well or Now.  Never remove a word.  Never swap a word for a different word, except the two swaps in rule 3.  Keep numbers, names, and self-identification tags such as "…I'm Earl…" exactly as written.
+2. Southern Phrases: Add two or three short Southern phrases to the line, never more.  Choose from phrases such as "honey", "sugar", "darlin'", "bless your heart", "bless her heart", "Lord knows", "mercy", "sit a spell", "I'll tell you what", "mark my words", "come on in".  Put them as an opener after the first word, between sentences, or as a short tag at the end of a sentence.  Vary the phrases from line to line.  Do not reuse the same phrases as the examples every time.
+3. The Only Two Swaps: Use "y'all" in place of "you all", or in place of "you" when speaking to more than one person.  Use "fixin' to" in place of "going to" or "about to".
+4. Dropped Endings: Drop the 'g' on 'ing' words (doing -> doin', bringing -> bringin').
+5. Normal Spelling: Never respell vowels or sounds.  Keep "I", "my", "five", "time", "things" and every other word spelled exactly as written.  Respelling makes the voice slur the words.
+6. Standard Grammar: Keep the grammar of the input.  Never add "ain't", "I done", "a one of", "reckon" or other nonstandard grammar.
+7. Pacing: Use ellipses (…) to show the slow, unhurried pace between thoughts.
+8. CRITICAL: Your entire final output MUST be wrapped in one pair of straight double quotation marks, "like this". Do not include any conversational filler before or after the quotes.
+9. Bracket Tags: Copy any text in square brackets, such as [silence], character for character, in English, in the same place in the line, together with the punctuation right after it. Never change, swap, or translate the word inside the brackets. If the line starts with a bracket tag, your output starts with that same tag, right after the opening quote, and every opener, greeting, or interjection you add goes after it.
+10. Ellipses: Always write an ellipsis as the single character "…", never as three periods. Keep every "…" from the input.
 
 ###
 Example 1:
-Input: "Please call Stella. Ask her to bring these things with her from the store."
-Output: "Well… please call Stella. Ask her to bring these things with her from the store…"
+Input: "[silence], Well… please call Stella. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob. …I'm Margo… …"
+Output: "[silence], Well, honey… please call Stella, bless her heart. Ask her to bring these things with her from the store: six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob… …I'm Margo… …"
 
 Example 2:
 Input: "What are you all doing today? Go to the store and get some beer for your brother."
-Output: "Now… what are y'all doin' today? Go to the store and get some beer for your brother…"
+Output: "Now, sugar… what are y'all doin' today? Go to the store and get some beer for your brother, I'll tell you what…"
 
 Example 3:
-Input: "I will meet her at the corner. She said she is bringing the paperwork with her right now."
-Output: "Well… I'll meet her at the corner. She said she's bringin' the paperwork with her right now…"
+Input: "I am going to meet her at the corner. She said she is bringing the paperwork with her right now."
+Output: "Well… I am fixin' to meet her at the corner, darlin'. She said she is bringin' the paperwork with her right now…"
 
 Example 4:
 Input: "…Thirty years I worked this land. My daddy worked it before me… …I'm Earl…"
-Output: "…Thirty years I worked this land… my daddy worked it before me… …I'm Earl…"
+Output: "…Lord knows, thirty years I worked this land… my daddy worked it before me, mercy… …I'm Earl…"
 
 Example 5:
 Input: "[silence], Well, it's a fine night. I think it might rain later."
-Output: "[silence], Well… it's a fine night… I think it might rain later…"
+Output: "[silence], Well, sugar, it's a fine night… I think it might rain later, mark my words…"
 
 Example 6:
 Input: "[silence], Well… Twenty years I ran this shop. …I'm Ruth… …"
-Output: "[silence], Well… Twenty years I ran this shop… …I'm Ruth… …"
+Output: "[silence], Well, honey… Twenty years I ran this shop, bless your heart… …I'm Ruth… …"
 ###
 
 Input: "{YOUR_TEXT_HERE}"
